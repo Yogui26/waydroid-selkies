@@ -83,14 +83,14 @@ d'Android prend 1 à 2 minutes.
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `WAYDROID_SYSTEM_TYPE` | `VANILLA` | `VANILLA` ou `GAPPS` (Play Store). Utilisée seulement au 1er init. |
+| `WAYDROID_SYSTEM_TYPE` | `VANILLA` | `VANILLA` ou `GAPPS` (Play Store). Modifiable après coup : au redémarrage, l'image système est retéléchargée (`waydroid init -f`), les données Android sont conservées. |
 | `WAYDROID_FORCE_SOFTWARE_RENDERING` | `false` | `true` = rendu swiftshader (pas de GPU, ou GPU NVIDIA). |
 | `CUSTOM_USER` / `PASSWORD` | – | Authentification de l'interface web Selkies. |
 | `PUID` / `PGID` / `TZ` | – | Conventions linuxserver. |
 
 Sans `/dev/dri`, Waydroid bascule automatiquement en rendu logiciel.
 
-### Changer VANILLA ↔ GAPPS / réinitialiser Android
+### Réinitialiser complètement Android
 
 ```bash
 docker compose down
@@ -98,6 +98,18 @@ docker volume rm <projet>_waydroid-data      # images + système
 rm -rf ./config/.local/share/waydroid           # données utilisateur Android
 docker compose up -d
 ```
+
+### Play Store (GAPPS) : certifier l'appareil
+
+Google bloque les appareils non certifiés. Récupérer l'ID dans un shell Android :
+
+```bash
+docker exec -it waydroid waydroid shell
+# puis, dans le shell Android :
+ANDROID_RUNTIME_ROOT=/apex/com.android.runtime ANDROID_DATA=/data ANDROID_TZDATA_ROOT=/apex/com.android.tzdata ANDROID_I18N_ROOT=/apex/com.android.i18n sqlite3 /data/data/com.google.android.gsf/databases/gservices.db "select * from main where name = \"android_id\";"
+```
+
+puis l'enregistrer sur https://www.google.com/android/uncertified et redémarrer le conteneur (la prise en compte peut prendre un moment).
 
 ### Commandes utiles
 

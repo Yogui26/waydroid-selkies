@@ -22,6 +22,19 @@ if [ ! -f "${CFG}" ]; then
   fi
 fi
 
+# WAYDROID_SYSTEM_TYPE changed since init (e.g. VANILLA -> GAPPS): reinstall
+# the system image. Android user data (/config/.local/share/waydroid) is kept.
+WANTED="${WAYDROID_SYSTEM_TYPE:-VANILLA}"
+CURRENT=$(sed -n 's#^system_ota = .*/\([A-Za-z_]*\)\.json$#\1#p' "${CFG}")
+if [ -n "${CURRENT}" ] && [ "${CURRENT^^}" != "${WANTED^^}" ]; then
+  echo "[svc-waydroid] system type changed ${CURRENT} -> ${WANTED}: 'waydroid init -f' (downloading images)"
+  if ! waydroid init -f -s "${WANTED}"; then
+    echo "[svc-waydroid] re-init failed, retrying in 30s"
+    sleep 30
+    exit 1
+  fi
+fi
+
 # Optional: force software rendering (no GPU, or NVIDIA GPU)
 if [ "${WAYDROID_FORCE_SOFTWARE_RENDERING,,}" = "true" ]; then
   if ! grep -q "ro.hardware.egl = swiftshader" "${CFG}"; then
