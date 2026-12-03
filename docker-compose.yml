@@ -1,0 +1,30 @@
+services:
+  waydroid:
+    image: ghcr.io/yogui26/wayland-selkies:latest
+    container_name: waydroid
+    # Required: Waydroid runs Android in LXC (binderfs mount, cgroups, network bridge)
+    privileged: true
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Paris
+      # Web UI login (recommended as soon as the port is reachable from the network)
+      - CUSTOM_USER=admin
+      - PASSWORD=changeme
+      # VANILLA (no Google) or GAPPS (Play Store)
+      - WAYDROID_SYSTEM_TYPE=VANILLA
+      # true if you have no GPU or an NVIDIA GPU
+      - WAYDROID_FORCE_SOFTWARE_RENDERING=false
+    volumes:
+      - ./config:/config                  # home of user abc (Android user data in .local/share/waydroid)
+      - waydroid-data:/var/lib/waydroid   # Android images + overlays (~1-2 GB)
+    # Intel / AMD GPU (optional, already reachable in privileged mode; kept explicit)
+    # devices:
+    #   - /dev/dri:/dev/dri
+    ports:
+      - 3001:3001
+    shm_size: "1gb"
+    restart: unless-stopped
+
+volumes:
+  waydroid-data:

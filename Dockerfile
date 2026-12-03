@@ -1,0 +1,61 @@
+# syntax=docker/dockerfile:1
+#
+# Waydroid (Android in LXC) streamed to the browser through Selkies.
+# Base: https://github.com/linuxserver/docker-baseimage-selkies (Wayland / labwc mode)
+
+ARG BASE_TAG=debiantrixie
+FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
+
+# Codename of the repo.waydro.id package set matching the base image
+ARG WAYDROID_DISTRO=trixie
+
+LABEL org.opencontainers.image.title="wayland-selkies" \
+      org.opencontainers.image.description="Waydroid in the browser via linuxserver baseimage-selkies (Wayland mode)"
+
+ENV TITLE=Waydroid \
+    PIXELFLUX_WAYLAND=true \
+    START_DOCKER=false \
+    WAYDROID_SYSTEM_TYPE=VANILLA \
+    WAYDROID_FORCE_SOFTWARE_RENDERING=false
+
+RUN \
+  echo "**** add waydroid repo ****" && \
+  apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+    ca-certificates \
+    curl && \
+  curl -fsSL --proto '=https' --tlsv1.2 \
+    https://repo.waydro.id/waydroid.gpg \
+    -o /usr/share/keyrings/waydroid.gpg && \
+  echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ ${WAYDROID_DISTRO} main" \
+    > /etc/apt/sources.list.d/waydroid.list && \
+  echo "**** install waydroid + runtime deps ****" && \
+  apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+    dbus-bin \
+    dnsmasq-base \
+    iproute2 \
+    iptables \
+    kmod \
+    lxc \
+    nftables \
+    python3-gbinder \
+    python3-gi \
+    waydroid && \
+  echo "**** labwc: no title bar on the Waydroid window (already maximized by base rules) ****" && \
+  sed -i 's#</windowRules>#  <windowRule identifier="*aydroid*" serverDecoration="no" />\n  </windowRules>#' \
+    /defaults/labwc.xml && \
+  echo "**** cleanup ****" && \
+  apt-get autoclean && \
+  rm -rf \
+    /var/lib/apt/lists/* \
+    /var/tmp/* \
+    /tmp/*
+
+COPY /root /
+
+# 3001 = HTTPS web UI (Selkies)
+EXPOSE 3001
+
+# Waydroid images, overlays and LXC config (must be a real volume: overlayfs inside)
+VOLUME /var/lib/waydroid

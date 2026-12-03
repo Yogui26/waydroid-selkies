@@ -1,0 +1,36 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Root-side Waydroid service (equivalent of waydroid-container.service)
+
+CFG=/var/lib/waydroid/waydroid.cfg
+
+# Binder must come from the host kernel; retry slowly instead of spamming
+if ! grep -qw binder /proc/filesystems && [ ! -e /dev/binder ] && [ ! -e /dev/anbox-binder ]; then
+  echo "[svc-waydroid] no binder in host kernel (see init-waydroid-config log), retrying in 60s"
+  sleep 60
+  exit 1
+fi
+
+# First start: download Android images (~1 GB) into the volume
+if [ ! -f "${CFG}" ]; then
+  echo "[svc-waydroid] first start: 'waydroid init -s ${WAYDROID_SYSTEM_TYPE}' (downloading images, be patient)"
+  if ! waydroid init -s "${WAYDROID_SYSTEM_TYPE:-VANILLA}"; then
+    echo "[svc-waydroid] waydroid init failed, retrying in 30s"
+    rm -f "${CFG}"
+    sleep 30
+    exit 1
+  fi
+fi
+
+# Optional: force software rendering (no GPU, or NVIDIA GPU)
+if [ "${WAYDROID_FORCE_SOFTWARE_RENDERING,,}" = "true" ]; then
+  if ! grep -q "ro.hardware.egl = swiftshader" "${CFG}"; then
+    echo "[svc-waydroid] forcing software rendering (swiftshader)"
+    grep -q '^\[properties\]' "${CFG}" || printf '\n[properties]\n' >> "${CFG}"
+    sed -i '/^\[properties\]/a ro.hardware.gralloc = default\nro.hardware.egl = swiftshader' "${CFG}"
+    waydroid upgrade --offline
+  fi
+fi
+
+echo "[svc-waydroid] starting Waydroid container manager"
+exec waydroid container start

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Runs as user abc inside labwc (WAYLAND_DISPLAY / XDG_RUNTIME_DIR set by labwc).
+# Waits for the root container service, then shows the Android UI in a loop.
+
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+
+container_ready() {
+  dbus-send --system --print-reply --dest=org.freedesktop.DBus / \
+    org.freedesktop.DBus.NameHasOwner string:id.waydro.Container 2>/dev/null \
+    | grep -q "boolean true"
+}
+
+notify() {
+  command -v notify-send >/dev/null 2>&1 && notify-send "Waydroid" "$1" || true
+}
+
+echo "[waydroid-launch] waiting for Waydroid container service..."
+SHOWN=0
+until container_ready; do
+  if [ "${SHOWN}" = 0 ]; then
+    notify "Preparing Android (first start downloads ~1 GB)..."
+    SHOWN=1
+  fi
+  sleep 3
+done
+
+while true; do
+  echo "[waydroid-launch] starting Waydroid session + full UI"
+  # show-full-ui starts the session in the foreground when none is running;
+  # the session needs a D-Bus session bus, hence dbus-run-session.
+  dbus-run-session -- waydroid show-full-ui
+  echo "[waydroid-launch] session ended, restarting in 5s"
+  sleep 5
+done

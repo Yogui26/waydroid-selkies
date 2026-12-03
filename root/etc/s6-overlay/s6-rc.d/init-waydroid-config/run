@@ -1,0 +1,39 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+
+echo "[init-waydroid-config] preparing host environment for Waydroid"
+
+# --- binder (provided by the HOST kernel) ---------------------------------
+if grep -qw binder /proc/filesystems; then
+  echo "[init-waydroid-config] binderfs available"
+elif [ -e /dev/binder ] || [ -e /dev/anbox-binder ]; then
+  echo "[init-waydroid-config] legacy binder device nodes available"
+else
+  echo "[init-waydroid-config] ************************************************************"
+  echo "[init-waydroid-config] ERROR: no binder support found in the host kernel."
+  echo "[init-waydroid-config] On the Docker host run:  sudo modprobe binder_linux"
+  echo "[init-waydroid-config] (Ubuntu: apt install linux-modules-extra-\$(uname -r))"
+  echo "[init-waydroid-config] Waydroid will not start until this is fixed."
+  echo "[init-waydroid-config] ************************************************************"
+fi
+
+# --- cgroup v2 nesting (same trick as the docker:dind entrypoint) -----------
+# LXC must create child cgroups; with cgroup v2 the root of the container's
+# cgroup namespace may not hold processes when controllers are delegated.
+if [ -f /sys/fs/cgroup/cgroup.controllers ] && [ ! -d /sys/fs/cgroup/init.scope-waydroid ]; then
+  mkdir -p /sys/fs/cgroup/init.scope-waydroid
+  xargs -rn1 < /sys/fs/cgroup/cgroup.procs > /sys/fs/cgroup/init.scope-waydroid/cgroup.procs 2>/dev/null || :
+  sed -e 's/ / +/g' -e 's/^/+/' < /sys/fs/cgroup/cgroup.controllers \
+    > /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || :
+  echo "[init-waydroid-config] cgroup v2 delegation configured"
+fi
+
+# --- folders ---------------------------------------------------------------
+mkdir -p /var/lib/waydroid /config/.local/share
+lsiown abc:abc /config/.local /config/.local/share
+
+# --- labwc autostart: make sure Waydroid is launched even with an old /config
+AUTOSTART="/config/.config/labwc/autostart"
+if [ -f "${AUTOSTART}" ] && ! grep -q waydroid-launch "${AUTOSTART}"; then
+  echo "/usr/local/bin/waydroid-launch &" >> "${AUTOSTART}"
+fi
