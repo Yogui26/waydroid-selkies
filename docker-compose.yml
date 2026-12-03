@@ -1,6 +1,6 @@
 services:
   waydroid:
-    image: ghcr.io/yogui26/wayland-selkies:latest
+    image: ghcr.io/yogui26/waydroid-selkies:latest
     container_name: waydroid
     # Required: Waydroid runs Android in LXC (binderfs mount, cgroups, network bridge)
     privileged: true

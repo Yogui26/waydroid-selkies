@@ -9,7 +9,7 @@ FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 # Codename of the repo.waydro.id package set matching the base image
 ARG WAYDROID_DISTRO=trixie
 
-LABEL org.opencontainers.image.title="wayland-selkies" \
+LABEL org.opencontainers.image.title="waydroid-selkies" \
       org.opencontainers.image.description="Waydroid in the browser via linuxserver baseimage-selkies (Wayland mode)"
 
 ENV TITLE=Waydroid \

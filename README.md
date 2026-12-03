@@ -1,9 +1,9 @@
-# wayland-selkies
+# waydroid-selkies
 
 Waydroid (Android complet dans LXC) accessible depuis un navigateur, construit sur
 [`linuxserver/baseimage-selkies`](https://github.com/linuxserver/docker-baseimage-selkies)
 en mode Wayland (pixelflux + labwc). L'image est construite par GitHub Actions et publiée sur
-GHCR : `ghcr.io/yogui26/wayland-selkies`.
+GHCR : `ghcr.io/yogui26/waydroid-selkies`.
 
 ## Fonctionnement
 
@@ -41,6 +41,31 @@ Les noyaux zen / xanmod / la plupart des noyaux Arch l'ont déjà. Debian stock 
 il peut falloir un noyau qui active `CONFIG_ANDROID_BINDER_IPC` / `CONFIG_ANDROID_BINDERFS`.
 
 Le conteneur doit être `privileged` (montage binderfs, LXC, bridge réseau `waydroid0`).
+
+### Docker dans un LXC Proxmox
+
+Testé sur Proxmox (noyau `7.0.x-pve`), Docker dans un LXC **privilégié** :
+
+1. **Sur le nœud Proxmox** : le noyau PVE a binder compilé avec binderfs, donc
+   `modprobe binder_linux` ne crée pas `/dev/binder` (c'est normal, Waydroid monte binderfs lui-même).
+   ```bash
+   modprobe binder_linux
+   echo binder_linux > /etc/modules-load.d/binder.conf
+   grep binder /proc/filesystems   # nodev  binder
+   ```
+2. **`/etc/pve/lxc/<ID>.conf`** :
+   ```
+   features: nesting=1
+   lxc.cgroup2.devices.allow: a
+   lxc.cap.drop:
+   ```
+   Ne **pas** ajouter de `lxc.mount.entry` pour `/dev/*binder` : ces nœuds n'existent pas avec binderfs
+   et le LXC refuserait de démarrer.
+3. Vérifier dans le LXC que binderfs peut être monté :
+   `mkdir -p /tmp/bt && mount -t binder binder /tmp/bt && ls /tmp/bt && umount /tmp/bt`.
+   En cas de `Permission denied`, ajouter `lxc.apparmor.profile: unconfined` au LXC (moins isolé).
+
+Les nœuds `/dev/loop*` (absents d'un LXC) sont créés automatiquement au démarrage du conteneur.
 
 ## Utilisation
 
@@ -90,7 +115,7 @@ docker exec -it -u abc waydroid sh -c 'WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR
 1. Pousse ce dépôt sur GitHub (branche `main`).
 2. L'onglet **Actions** construit l'image et la publie sur `ghcr.io/<user>/<repo>:latest`.
 3. Le package GHCR est **privé** par défaut : soit le rendre public
-   (Profil → Packages → wayland-selkies → Package settings → Change visibility),
+   (Profil → Packages → waydroid-selkies → Package settings → Change visibility),
    soit faire `docker login ghcr.io` sur le serveur avec un token `read:packages`.
 
 ## Limites connues
