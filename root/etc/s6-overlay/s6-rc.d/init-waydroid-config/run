@@ -17,6 +17,19 @@ else
   echo "[init-waydroid-config] ************************************************************"
 fi
 
+# --- loop devices -----------------------------------------------------------
+# system.img / vendor.img are loop-mounted. Nested setups (Docker inside LXC)
+# often have no /dev/loop* nodes: create them (loop indexes are kernel-global).
+[ -e /dev/loop-control ] || mknod -m 660 /dev/loop-control c 10 237 2>/dev/null || :
+for i in $(seq 0 63); do
+  [ -e "/dev/loop${i}" ] || mknod -m 660 "/dev/loop${i}" b 7 "${i}" 2>/dev/null || :
+done
+if [ -e /dev/loop-control ]; then
+  echo "[init-waydroid-config] loop devices ready"
+else
+  echo "[init-waydroid-config] WARNING: could not create /dev/loop-control (container not privileged?)"
+fi
+
 # --- cgroup v2 nesting (same trick as the docker:dind entrypoint) -----------
 # LXC must create child cgroups; with cgroup v2 the root of the container's
 # cgroup namespace may not hold processes when controllers are delegated.
