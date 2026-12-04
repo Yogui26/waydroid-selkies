@@ -41,7 +41,11 @@ ARM_WANTED="${WAYDROID_ARM_TRANSLATION,,}"
 ARM_WANTED="${ARM_WANTED:-none}"
 ARM_MARK=/var/lib/waydroid/.arm_translation
 ARM_CURRENT=$(cat "${ARM_MARK}" 2>/dev/null || echo none)
-WS() { (cd /opt/waydroid_script && /opt/waydroid_script/venv/bin/python3 main.py -a 13 "$@"); }
+WS() {
+  (cd /opt/waydroid_script && \
+    USER=root XDG_CACHE_HOME=/var/lib/waydroid/.cache \
+    /opt/waydroid_script/venv/bin/python3 main.py -a 13 "$@")
+}
 case "${ARM_WANTED}" in
   none|libhoudini|libndk) ;;
   *) echo "[svc-waydroid] WAYDROID_ARM_TRANSLATION='${ARM_WANTED}' invalid (none|libhoudini|libndk), ignored"
