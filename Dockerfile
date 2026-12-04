@@ -8,6 +8,8 @@ FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
 
 # Codename of the repo.waydro.id package set matching the base image
 ARG WAYDROID_DISTRO=trixie
+# casualsnek/waydroid_script (ARM translation: libhoudini / libndk), pinned
+ARG WAYDROID_SCRIPT_COMMIT=4a50dabd97fcb632a608b1421105258862a5b994
 
 LABEL org.opencontainers.image.title="waydroid-selkies" \
       org.opencontainers.image.description="Waydroid in the browser via linuxserver baseimage-selkies (Wayland mode)"
@@ -16,14 +18,17 @@ ENV TITLE=Waydroid \
     PIXELFLUX_WAYLAND=true \
     START_DOCKER=false \
     WAYDROID_SYSTEM_TYPE=VANILLA \
-    WAYDROID_FORCE_SOFTWARE_RENDERING=false
+    WAYDROID_FORCE_SOFTWARE_RENDERING=false \
+    WAYDROID_ARM_TRANSLATION=none
 
 RUN \
   echo "**** add waydroid repo ****" && \
   apt-get update && \
   DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
     ca-certificates \
-    curl && \
+    curl \
+    git \
+    python3-venv && \
   curl -fsSL --proto '=https' --tlsv1.2 \
     https://repo.waydro.id/waydroid.gpg \
     -o /usr/share/keyrings/waydroid.gpg && \
@@ -42,6 +47,13 @@ RUN \
     python3-gbinder \
     python3-gi \
     waydroid && \
+  echo "**** install waydroid_script (ARM translation) ****" && \
+  git clone https://github.com/casualsnek/waydroid_script.git /opt/waydroid_script && \
+  git -C /opt/waydroid_script checkout -q "${WAYDROID_SCRIPT_COMMIT}" && \
+  rm -rf /opt/waydroid_script/.git && \
+  python3 -m venv /opt/waydroid_script/venv && \
+  /opt/waydroid_script/venv/bin/pip install --no-cache-dir \
+    -r /opt/waydroid_script/requirements.txt && \
   echo "**** labwc: no title bar on the Waydroid window (already maximized by base rules) ****" && \
   sed -i 's#</windowRules>#  <windowRule identifier="*aydroid*" serverDecoration="no" />\n  </windowRules>#' \
     /defaults/labwc.xml && \

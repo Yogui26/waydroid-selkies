@@ -13,6 +13,8 @@ services:
       - PASSWORD=changeme
       # VANILLA (no Google) or GAPPS (Play Store)
       - WAYDROID_SYSTEM_TYPE=VANILLA
+      # ARM-only apps: none | libhoudini (Intel CPU) | libndk (AMD CPU)
+      - WAYDROID_ARM_TRANSLATION=none
       # true if you have no GPU or an NVIDIA GPU
       - WAYDROID_FORCE_SOFTWARE_RENDERING=false
     volumes:

@@ -84,6 +84,7 @@ d'Android prend 1 à 2 minutes.
 | Variable | Défaut | Description |
 |---|---|---|
 | `WAYDROID_SYSTEM_TYPE` | `VANILLA` | `VANILLA` ou `GAPPS` (Play Store). Modifiable après coup : au redémarrage, l'image système est retéléchargée (`waydroid init -f`), les données Android sont conservées. |
+| `WAYDROID_ARM_TRANSLATION` | `none` | `libhoudini` (conseillé sur CPU Intel) ou `libndk` (conseillé sur AMD) pour lancer les apps ARM uniquement. Modifiable à tout moment : installé/retiré au redémarrage via [waydroid_script](https://github.com/casualsnek/waydroid_script). |
 | `WAYDROID_FORCE_SOFTWARE_RENDERING` | `false` | `true` = rendu swiftshader (pas de GPU, ou GPU NVIDIA). |
 | `CUSTOM_USER` / `PASSWORD` | – | Authentification de l'interface web Selkies. |
 | `PUID` / `PGID` / `TZ` | – | Conventions linuxserver. |
@@ -98,6 +99,13 @@ docker volume rm <projet>_waydroid-data      # images + système
 rm -rf ./config/.local/share/waydroid           # données utilisateur Android
 docker compose up -d
 ```
+
+### Apps ARM uniquement
+
+Waydroid x86_64 ne lance que les apps x86/x86_64 ou « universelles ». Pour les apps ARM uniquement,
+mettre `WAYDROID_ARM_TRANSLATION=libhoudini` (ou `libndk`) et redémarrer le conteneur.
+Seul le code CPU ARM est traduit (plus lent) ; le rendu graphique reste accéléré par le GPU.
+Vérifier dans Android : `getprop ro.product.cpu.abilist` doit contenir `arm64-v8a`.
 
 ### Play Store (GAPPS) : certifier l'appareil
 

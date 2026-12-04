@@ -35,6 +35,35 @@ if [ -n "${CURRENT}" ] && [ "${CURRENT^^}" != "${WANTED^^}" ]; then
   fi
 fi
 
+# ARM translation layer (run ARM-only apps on x86_64): none | libhoudini | libndk
+# Installed into /var/lib/waydroid/overlay by waydroid_script; state kept in a marker.
+ARM_WANTED="${WAYDROID_ARM_TRANSLATION,,}"
+ARM_WANTED="${ARM_WANTED:-none}"
+ARM_MARK=/var/lib/waydroid/.arm_translation
+ARM_CURRENT=$(cat "${ARM_MARK}" 2>/dev/null || echo none)
+WS() { (cd /opt/waydroid_script && /opt/waydroid_script/venv/bin/python3 main.py -a 13 "$@"); }
+case "${ARM_WANTED}" in
+  none|libhoudini|libndk) ;;
+  *) echo "[svc-waydroid] WAYDROID_ARM_TRANSLATION='${ARM_WANTED}' invalid (none|libhoudini|libndk), ignored"
+     ARM_WANTED="${ARM_CURRENT}" ;;
+esac
+if [ "${ARM_WANTED}" != "${ARM_CURRENT}" ]; then
+  if [ "${ARM_CURRENT}" != "none" ]; then
+    echo "[svc-waydroid] removing ARM translation ${ARM_CURRENT}"
+    WS remove "${ARM_CURRENT}" || echo "[svc-waydroid] warning: removal of ${ARM_CURRENT} reported an error"
+  fi
+  if [ "${ARM_WANTED}" != "none" ]; then
+    echo "[svc-waydroid] installing ARM translation ${ARM_WANTED} (download)"
+    if ! WS install "${ARM_WANTED}"; then
+      echo "[svc-waydroid] ${ARM_WANTED} install failed, retrying in 30s"
+      echo none > "${ARM_MARK}"
+      sleep 30
+      exit 1
+    fi
+  fi
+  echo "${ARM_WANTED}" > "${ARM_MARK}"
+fi
+
 # Optional: force software rendering (no GPU, or NVIDIA GPU)
 if [ "${WAYDROID_FORCE_SOFTWARE_RENDERING,,}" = "true" ]; then
   if ! grep -q "ro.hardware.egl = swiftshader" "${CFG}"; then
