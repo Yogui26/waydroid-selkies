@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-  # Weekly rebuild to pick up base image (Selkies) and Waydroid updates
+  # Weekly rebuild to pick up Waydroid package updates (base image is pinned by digest)
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -60,7 +60,7 @@ jobs:
           # add linux/arm64 here if you need it (slower, built through QEMU)
           platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
-          pull: true
+          pull: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

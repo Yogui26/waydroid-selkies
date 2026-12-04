@@ -3,8 +3,11 @@
 # Waydroid (Android in LXC) streamed to the browser through Selkies.
 # Base: https://github.com/linuxserver/docker-baseimage-selkies (Wayland / labwc mode)
 
-ARG BASE_TAG=debiantrixie
-FROM ghcr.io/linuxserver/baseimage-selkies:${BASE_TAG}
+# Pinned to the last base known to work with Waydroid (labwc session).
+# Newer bases (2026-12-04+) replace labwc with the built-in selkies WM: not validated yet.
+# Update: replace the digest after testing a newer debiantrixie build.
+ARG BASE_IMAGE=ghcr.io/linuxserver/baseimage-selkies:debiantrixie@sha256:fd79232cd3b1ce0810ab84494fc0cc79e297981fd42101d74aab673f969574cb
+FROM ${BASE_IMAGE}
 
 # Codename of the repo.waydro.id package set matching the base image
 ARG WAYDROID_DISTRO=trixie
